@@ -1,6 +1,6 @@
 const nodemailer = require("nodemailer");
+const dns = require("dns");
 
-// Transporter ek hi baar banao (module load hote hi), har call pe naya mat banao
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
   port: 465,
@@ -9,11 +9,13 @@ const transporter = nodemailer.createTransport({
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
-  family: 4, // forces IPv4 - fixes Render's SMTP timeout with Gmail
-  pool: true, // connection pooling - reuses connections, avoids repeated handshake
+  pool: true,
   maxConnections: 3,
   maxMessages: 100,
-  connectionTimeout: 10000, // 10 sec
+  connectionTimeout: 10000,
+  lookup: (hostname, options, callback) => {
+    dns.lookup(hostname, { family: 4 }, callback); // force IPv4 resolution
+  },
 });
 
 const sendOTPEmail = async (toEmail, otp) => {
