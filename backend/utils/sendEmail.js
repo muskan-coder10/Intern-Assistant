@@ -1,14 +1,17 @@
 const nodemailer = require("nodemailer");
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const getTransporter = () => {
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+};
 
 const sendOTPEmail = async (toEmail, otp) => {
+  const transporter = getTransporter();
   await transporter.sendMail({
     from: `"Intern Assistant" <${process.env.EMAIL_USER}>`,
     to: toEmail,
@@ -18,6 +21,7 @@ const sendOTPEmail = async (toEmail, otp) => {
 };
 
 const sendLoginSuccessEmail = async (toEmail) => {
+  const transporter = getTransporter();
   await transporter.sendMail({
     from: `"Intern Assistant" <${process.env.EMAIL_USER}>`,
     to: toEmail,
