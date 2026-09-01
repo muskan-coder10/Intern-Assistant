@@ -41,9 +41,27 @@ exports.sendOTP = async (req, res) => {
       return res.status(400).json({ message: "No account found with this email" });
     }
 
+    // Agar pichla OTP abhi bhi kaafi fresh hai (5 min me se 4+ min bacha hai),
+    // matlab ~1 min pehle hi bheja gaya tha — dobara mat bhejo, purana wahi rehne do.
+    const OTP_VALIDITY_MS = 5 * 60 * 1000;
+    const RESEND_COOLDOWN_MS = 60 * 1000;
+
+    if (
+      user.otp &&
+      user.otpExpiry &&
+      user.otpExpiry - Date.now() > OTP_VALIDITY_MS - RESEND_COOLDOWN_MS
+    ) {
+      const waitSeconds = Math.ceil(
+        (user.otpExpiry - Date.now() - (OTP_VALIDITY_MS - RESEND_COOLDOWN_MS)) / 1000
+      );
+      return res.status(429).json({
+        message: `Please wait ${waitSeconds}s before requesting another OTP`,
+      });
+    }
+
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     user.otp = otp;
-    user.otpExpiry = Date.now() + 5 * 60 * 1000; // 5 minutes
+    user.otpExpiry = Date.now() + OTP_VALIDITY_MS;
     await user.save();
 
     // TEMPORARY for demo — remove after email issue is fixed
@@ -67,7 +85,16 @@ exports.verifyOTP = async (req, res) => {
     const { email, otp } = req.body;
 
     const user = await User.findOne({ email });
-    if (!user || !user.otp || user.otp !== otp || user.otpExpiry < Date.now()) {
+
+    if (!user || !user.otp || !user.otpExpiry) {
+      return res.status(400).json({ message: "Invalid or expired OTP" });
+    }
+
+    // String comparison safe rakhne ke liye trim + String() dono side
+    const isMatch = String(user.otp).trim() === String(otp).trim();
+    const isExpired = user.otpExpiry < Date.now();
+
+    if (!isMatch || isExpired) {
       return res.status(400).json({ message: "Invalid or expired OTP" });
     }
 

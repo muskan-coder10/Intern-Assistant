@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { sendOTP, verifyOTP } from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
@@ -10,23 +10,49 @@ function Login() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const handleSendOTP = async (e) => {
-    e.preventDefault();
+  // Cooldown timer countdown
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => setCooldown((c) => c - 1), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  const requestOTP = async (targetEmail) => {
     setError("");
     setMessage("");
     setLoading(true);
     try {
-      const data = await sendOTP(email);
+      const data = await sendOTP(targetEmail);
       setMessage(data.message || "OTP sent to your email");
       setStep(2);
+      setCooldown(60); // 60 sec before allowing resend
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to send OTP");
+      const status = err.response?.status;
+      const msg = err.response?.data?.message || "Failed to send OTP";
+      setError(msg);
+      // Agar backend ne "already sent, wait Xs" bola hai, cooldown ko us hisaab se set karo
+      if (status === 429) {
+        const match = msg.match(/(\d+)s/);
+        if (match) setCooldown(parseInt(match[1], 10));
+        setStep(2); // OTP already bheja hua hai, user OTP daal sake
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSendOTP = (e) => {
+    e.preventDefault();
+    requestOTP(email);
+  };
+
+  const handleResendOTP = () => {
+    if (cooldown > 0) return;
+    requestOTP(email);
   };
 
   const handleVerifyOTP = async (e) => {
@@ -87,12 +113,31 @@ function Login() {
         </button>
 
         {step === 2 && (
-          <p
-            style={{ fontSize: "12px", marginTop: "10px", textAlign: "center", color: "#6366f1", cursor: "pointer" }}
-            onClick={() => setStep(1)}
-          >
-            Change email
-          </p>
+          <>
+            <p
+              style={{
+                fontSize: "12px",
+                marginTop: "10px",
+                textAlign: "center",
+                color: cooldown > 0 ? "#6b7280" : "#6366f1",
+                cursor: cooldown > 0 ? "not-allowed" : "pointer",
+              }}
+              onClick={handleResendOTP}
+            >
+              {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
+            </p>
+            <p
+              style={{ fontSize: "12px", marginTop: "6px", textAlign: "center", color: "#6366f1", cursor: "pointer" }}
+              onClick={() => {
+                setStep(1);
+                setOtp("");
+                setError("");
+                setMessage("");
+              }}
+            >
+              Change email
+            </p>
+          </>
         )}
 
         <p style={{ fontSize: "13px", marginTop: "12px", textAlign: "center" }}>

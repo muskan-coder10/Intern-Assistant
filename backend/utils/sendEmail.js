@@ -1,20 +1,22 @@
 const nodemailer = require("nodemailer");
 
-const getTransporter = () => {
-  return nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-    family: 4, // forces IPv4 - fixes Render's SMTP timeout with Gmail
-  });
-};
+// Transporter ek hi baar banao (module load hote hi), har call pe naya mat banao
+const transporter = nodemailer.createTransport({
+  host: "smtp.gmail.com",
+  port: 465,
+  secure: true,
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+  family: 4, // forces IPv4 - fixes Render's SMTP timeout with Gmail
+  pool: true, // connection pooling - reuses connections, avoids repeated handshake
+  maxConnections: 3,
+  maxMessages: 100,
+  connectionTimeout: 10000, // 10 sec
+});
 
 const sendOTPEmail = async (toEmail, otp) => {
-  const transporter = getTransporter();
   await transporter.sendMail({
     from: `"Intern Assistant" <${process.env.EMAIL_USER}>`,
     to: toEmail,
@@ -24,7 +26,6 @@ const sendOTPEmail = async (toEmail, otp) => {
 };
 
 const sendLoginSuccessEmail = async (toEmail) => {
-  const transporter = getTransporter();
   await transporter.sendMail({
     from: `"Intern Assistant" <${process.env.EMAIL_USER}>`,
     to: toEmail,
