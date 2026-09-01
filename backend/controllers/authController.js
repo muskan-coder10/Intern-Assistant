@@ -46,9 +46,16 @@ exports.sendOTP = async (req, res) => {
     user.otpExpiry = Date.now() + 5 * 60 * 1000; // 5 minutes
     await user.save();
 
-    await sendOTPEmail(email, otp);
+    // TEMPORARY for demo — remove after email issue is fixed
+    console.log(`OTP for ${email}: ${otp}`);
 
+    // Respond immediately — don't wait for email to send (avoids timeout)
     res.status(200).json({ message: "OTP sent to your email" });
+
+    // Send email in background; failure here won't block the response
+    sendOTPEmail(email, otp).catch((err) => {
+      console.error("Failed to send OTP email:", err.message);
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -70,8 +77,7 @@ exports.verifyOTP = async (req, res) => {
 
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
 
-    await sendLoginSuccessEmail(email);
-
+    // Respond immediately — don't wait for login-success email
     res.status(200).json({
       token,
       user: {
@@ -80,6 +86,11 @@ exports.verifyOTP = async (req, res) => {
         email: user.email,
         onboardingComplete: user.onboardingComplete,
       },
+    });
+
+    // Send login-success email in background
+    sendLoginSuccessEmail(email).catch((err) => {
+      console.error("Failed to send login success email:", err.message);
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
