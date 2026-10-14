@@ -127,7 +127,7 @@ exports.verifyOTP = async (req, res) => {
 // Get logged-in user's full profile
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.userId).select("-password");
+    const user = await User.findById(req.userId).select("-password -otp -otpExpiry");
     res.status(200).json(user);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -150,7 +150,7 @@ exports.updateProfile = async (req, res) => {
         onboardingComplete: true,
       },
       { new: true }
-    ).select("-password");
+    ).select("-password -otp -otpExpiry");
 
     res.status(200).json(user);
   } catch (error) {
