@@ -1,39 +1,39 @@
-const nodemailer = require("nodemailer");
-const dns = require("dns");
+const sendMail = async (toEmail, subject, html) => {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "Content-Type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: "Intern Assistant", email: process.env.EMAIL_USER },
+      to: [{ email: toEmail }],
+      subject,
+      htmlContent: html,
+    }),
+  });
 
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  pool: true,
-  maxConnections: 3,
-  maxMessages: 100,
-  connectionTimeout: 10000,
-  lookup: (hostname, options, callback) => {
-    dns.lookup(hostname, { family: 4 }, callback); // force IPv4 resolution
-  },
-});
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Brevo error ${res.status}: ${body}`);
+  }
+};
 
 const sendOTPEmail = async (toEmail, otp) => {
-  await transporter.sendMail({
-    from: `"Intern Assistant" <${process.env.EMAIL_USER}>`,
-    to: toEmail,
-    subject: "Your OTP for Intern Assistant Login",
-    html: `<h2>Your OTP is: ${otp}</h2><p>This OTP is valid for 5 minutes.</p>`,
-  });
+  await sendMail(
+    toEmail,
+    "Your OTP for Intern Assistant Login",
+    `<h2>Your OTP is: ${otp}</h2><p>This OTP is valid for 5 minutes.</p>`
+  );
 };
 
 const sendLoginSuccessEmail = async (toEmail) => {
-  await transporter.sendMail({
-    from: `"Intern Assistant" <${process.env.EMAIL_USER}>`,
-    to: toEmail,
-    subject: "Successful Login - Intern Assistant",
-    html: "<h2>You have successfully logged in to Intern Assistant.</h2>",
-  });
+  await sendMail(
+    toEmail,
+    "Successful Login - Intern Assistant",
+    "<h2>You have successfully logged in to Intern Assistant.</h2>"
+  );
 };
 
 module.exports = { sendOTPEmail, sendLoginSuccessEmail };

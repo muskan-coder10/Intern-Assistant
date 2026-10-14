@@ -1,4 +1,4 @@
-function JobCard({ title, company, location, matchPercent, tags }) {
+function JobCard({ title, company, location, matchPercent, tags, applyLink }) {
   return (
     <div className="card" style={{ marginBottom: "14px" }}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -15,6 +15,25 @@ function JobCard({ title, company, location, matchPercent, tags }) {
           </span>
         ))}
       </div>
+      {applyLink && (
+        <a
+          href={applyLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-block",
+            marginTop: "12px",
+            padding: "6px 14px",
+            borderRadius: "6px",
+            background: "#6366f1",
+            color: "#fff",
+            fontSize: "13px",
+            textDecoration: "none",
+          }}
+        >
+          Find similar on Internshala
+        </a>
+      )}
     </div>
   );
 }

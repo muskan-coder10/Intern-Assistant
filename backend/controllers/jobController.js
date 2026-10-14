@@ -1,6 +1,18 @@
 const Resume = require("../models/Resume");
 const JOBS = require("../utils/jobsData");
 
+// "Frontend Developer Intern" -> "frontend-developer"
+const slugify = (text) =>
+  text
+    .toLowerCase()
+    .replace(/\bintern(ship)?\b/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+// Internshala ka search page link (data copy nahi karte, sirf link dete hain)
+const buildInternshalaLink = (title) =>
+  `https://internshala.com/internships/keywords-${slugify(title)}/`;
+
 exports.getJobs = async (req, res) => {
   try {
     const resume = await Resume.findOne({ user: req.userId }).sort({ createdAt: -1 });
@@ -15,6 +27,7 @@ exports.getJobs = async (req, res) => {
         location: job.location,
         matchPercent,
         tags: job.requiredSkills.map((s) => s.charAt(0).toUpperCase() + s.slice(1)),
+        applyLink: buildInternshalaLink(job.title),
       };
     }).sort((a, b) => b.matchPercent - a.matchPercent);
 
