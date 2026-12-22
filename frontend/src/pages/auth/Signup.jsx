@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { signupUser } from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
 
@@ -7,6 +7,7 @@ function Signup() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const handleChange = (e) => {
@@ -19,7 +20,7 @@ function Signup() {
     try {
       const data = await signupUser(form);
       login(data.user, data.token);
-      navigate("/");
+      navigate(location.state?.from || "/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Signup failed");
     }
@@ -58,7 +59,7 @@ function Signup() {
         />
         <button type="submit" style={buttonStyle}>Sign Up</button>
         <p style={{ fontSize: "13px", marginTop: "12px", textAlign: "center" }}>
-          Already have an account? <Link to="/login" style={{ color: "#6366f1" }}>Login</Link>
+          Already have an account? <Link to="/login" state={location.state} style={{ color: "#6366f1" }}>Login</Link>
         </p>
       </form>
     </div>

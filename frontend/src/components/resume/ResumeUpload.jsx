@@ -1,3 +1,4 @@
+
 import { useRef, useState } from "react";
 import { uploadResume } from "../../services/resumeService";
 
@@ -27,10 +28,13 @@ function ResumeUpload({ onUploadSuccess }) {
       <p style={{ marginBottom: "12px", color: "#a1a1aa" }}>
         Upload your resume to get an instant AI analysis
       </p>
+      <p style={{ marginBottom: "12px", fontSize: "12px", color: "#a1a1aa" }}>
+        Your profile details and resume are saved and can be viewed by the site admin.
+      </p>
       {error && <p style={{ color: "#ef4444", fontSize: "13px", marginBottom: "10px" }}>{error}</p>}
       <input
         type="file"
-        accept=".pdf,.doc,.docx"
+        accept=".pdf,.docx"
         ref={fileInputRef}
         onChange={handleFileChange}
         style={{ display: "none" }}

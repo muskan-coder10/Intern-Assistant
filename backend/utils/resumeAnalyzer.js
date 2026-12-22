@@ -1,5 +1,6 @@
 const fs = require("fs");
 const pdfParse = require("pdf-parse");
+const mammoth = require("mammoth");
 
 const SKILL_KEYWORDS = [
   "javascript", "react", "node.js", "nodejs", "html", "css", "mongodb",
@@ -7,23 +8,34 @@ const SKILL_KEYWORDS = [
   "git", "rest api", "tailwind", "bootstrap", "c++", "django", "flask",
 ];
 
+async function extractText(filePath) {
+  if (filePath.toLowerCase().endsWith(".docx")) {
+    return (await mammoth.extractRawText({ path: filePath })).value;
+  }
+  return (await pdfParse(fs.readFileSync(filePath))).text;
+}
+
+// poora word match ho: "java" ko "javascript" mein count mat karo
+function hasWord(text, word) {
+  const safe = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9+])${safe}($|[^a-z0-9+])`).test(text);
+}
+
 async function analyzeResume(filePath) {
-  const buffer = fs.readFileSync(filePath);
-  const data = await pdfParse(buffer);
-  const text = data.text.toLowerCase();
+  const text = (await extractText(filePath)).toLowerCase();
 
-  // 1. Find skills mentioned in the resume
-  const skillsFound = SKILL_KEYWORDS.filter((skill) => text.includes(skill)).map(
-    (s) => s.charAt(0).toUpperCase() + s.slice(1)
-  );
+  // 1. Skills
+  const found = SKILL_KEYWORDS.filter((skill) => hasWord(text, skill));
+  const unique = [...new Set(found.map((s) => (s === "nodejs" ? "node.js" : s)))];
+  const skillsFound = unique.map((s) => s.charAt(0).toUpperCase() + s.slice(1));
 
-  // 2. Check important sections
+  // 2. Sections
   const hasEducation = /education|b\.tech|bachelor|degree|university|college/.test(text);
   const hasProjects = /project/.test(text);
   const hasExperience = /experience|internship|worked at/.test(text);
-  const hasContact = /email|phone|linkedin/.test(text);
+  const hasContact = /email|phone|linkedin|@/.test(text);
 
-  // 3. Build strengths & improvements based on what's found
+  // 3. Strengths & improvements
   const strengths = [];
   const improvements = [];
 
@@ -42,24 +54,31 @@ async function analyzeResume(filePath) {
   if (hasContact) strengths.push("Contact details present");
   else improvements.push("Add contact information (email, phone, LinkedIn)");
 
-  if (!/\d+%|\d+ users|\d+ projects|increased|reduced|improved/.test(text)) {
+  const measurable = (text.match(/\d+(\.\d+)?\s*%|\d+\+?\s*(users|projects|clients)/g) || []).length;
+  if (measurable === 0) {
     improvements.push("Include measurable results (e.g. 'improved performance by 20%')");
   } else {
     strengths.push("Uses measurable achievements");
   }
 
-  // 4. Calculate ATS score out of 100
-  let score = 40; // base score
-  score += skillsFound.length * 5;
+  // 4. ATS score out of 100
+  const wordCount = text.split(/\s+/).filter(Boolean).length;
+  let score = 0;
+  score += Math.min(skillsFound.length, 12) * 2.5; // max 30
   if (hasEducation) score += 10;
   if (hasProjects) score += 10;
   if (hasExperience) score += 10;
-  if (hasContact) score += 5;
-  score = Math.min(score, 100);
+  if (/[\w.+-]+@[\w-]+\.\w+/.test(text)) score += 5;
+  if (/(\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/.test(text)) score += 5;
+  if (/linkedin|github/.test(text)) score += 5;
+  score += Math.min(measurable, 5) * 3; // max 15
+  if (wordCount >= 250 && wordCount <= 800) score += 10;
+  else improvements.push("Keep resume length between 250 and 800 words");
+  score = Math.round(score);
 
-  const suggestions = [
-    ...(improvements.length > 0 ? improvements.slice(0, 3) : ["Your resume looks solid overall!"]),
-  ];
+  const suggestions = improvements.length
+    ? improvements.slice(0, 3)
+    : ["Your resume looks solid overall!"];
 
   return {
     atsScore: score,

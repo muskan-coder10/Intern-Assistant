@@ -1,6 +1,7 @@
 const Resume = require("../models/Resume");
 const analyzeResume = require("../utils/resumeAnalyzer");
 const path = require("path");
+const fs = require("fs");
 
 exports.uploadResume = async (req, res) => {
   try {
@@ -9,29 +10,25 @@ exports.uploadResume = async (req, res) => {
     }
 
     const ext = path.extname(req.file.originalname).toLowerCase();
-    let analysis;
-
-    if (ext === ".pdf") {
-      analysis = await analyzeResume(req.file.path);
-    } else {
-      // Word docs: fallback (real .docx parsing can be added later with 'mammoth')
-      analysis = {
-        atsScore: 60,
-        strengths: ["Resume uploaded successfully"],
-        improvements: ["Upload a PDF for detailed AI analysis"],
-        skillsFound: [],
-        suggestions: ["PDF format gives more accurate analysis"],
-      };
+    if (ext === ".doc") {
+      fs.unlinkSync(req.file.path);
+      return res.status(400).json({ message: "Please upload PDF or DOCX" });
     }
 
+    const analysis = await analyzeResume(req.file.path);
+
+    // file MongoDB mein save, taaki Render redeploy par delete na ho
     const resume = await Resume.create({
       user: req.userId,
       fileName: req.file.originalname,
-      filePath: req.file.path,
+      filePath: req.file.filename,
+      fileData: fs.readFileSync(req.file.path),
       ...analysis,
     });
+    fs.unlinkSync(req.file.path);
 
-    res.status(201).json(resume);
+    const { fileData, ...safe } = resume.toObject();
+    res.status(201).json(safe);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

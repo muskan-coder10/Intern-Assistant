@@ -36,7 +36,7 @@ function Onboarding() {
     try {
       const updatedUser = await updateProfile(form);
       updateUser(updatedUser);
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Something went wrong");
     }

@@ -1,7 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 
 const menuItems = [
-  { name: "Dashboard", path: "/" },
+  { name: "Home", path: "/" },
+  { name: "Dashboard", path: "/dashboard" },
   { name: "Resume", path: "/resume" },
   { name: "Jobs", path: "/jobs" },
   { name: "Skill Gap", path: "/skillgap" },

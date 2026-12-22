@@ -11,6 +11,10 @@ import MockInterview from "./pages/MockInterview";
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
 import Onboarding from "./pages/Onboarding";
+import Admin from "./pages/Admin";
+import Landing from "./pages/Landing";
+import Resources from "./pages/Resources";
+import About from "./pages/About";
 
 function OnboardingGate({ children }) {
   const { user } = useAuth();
@@ -23,6 +27,10 @@ function OnboardingGate({ children }) {
 function AppRoutes() {
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/home" element={<Navigate to="/" replace />} />
+      <Route path="/resources" element={<Resources />} />
+      <Route path="/about" element={<About />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route
@@ -43,12 +51,13 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/resume" element={<ResumeAnalysis />} />
         <Route path="/jobs" element={<Jobs />} />
         <Route path="/skillgap" element={<SkillGap />} />
         <Route path="/roadmap" element={<Roadmap />} />
         <Route path="/interview" element={<MockInterview />} />
+        <Route path="/admin" element={<Admin />} />
       </Route>
     </Routes>
   );
